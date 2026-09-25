@@ -49,3 +49,24 @@ export class InvalidManifestError extends AppError {
   }
 }
 
+export class ChecksumMismatchError extends AppError {
+  constructor(path: string, expected: string, actual: string) {
+    super(
+      'CHECKSUM_MISMATCH',
+      `Checksum mismatch for "${path}": expected ${expected}, got ${actual}`,
+      { path, expected, actual },
+    );
+  }
+}
+
+export class FileNotFoundError extends AppError {
+  constructor(path: string) {
+    super('FILE_NOT_FOUND', `File not found: ${path}`, { path });
+  }
+}
+
+export class UnsafePathError extends AppError {
+  constructor(path: string, reason: string) {
+    super('PATH_UNSAFE', `Unsafe path "${path}": ${reason}`, { path, reason });
+  }
+}
