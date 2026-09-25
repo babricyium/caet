@@ -34,3 +34,18 @@ export class InvalidArgumentError extends AppError {
   }
 }
 
+export class InvalidFilenameError extends AppError {
+  constructor(filename: string, reason: string) {
+    super('INVALID_FILENAME', `Invalid report filename "${filename}": ${reason}`, {
+      filename,
+      reason,
+    });
+  }
+}
+
+export class InvalidManifestError extends AppError {
+  constructor(message: string, details?: Record<string, unknown>) {
+    super('INVALID_MANIFEST', `Invalid manifest: ${message}`, details);
+  }
+}
+
