@@ -70,3 +70,21 @@ export class UnsafePathError extends AppError {
     super('PATH_UNSAFE', `Unsafe path "${path}": ${reason}`, { path, reason });
   }
 }
+
+export class CollisionError extends AppError {
+  constructor(path: string, reason: string) {
+    super('COLLISION', `Path collision at "${path}": ${reason}`, { path, reason });
+  }
+}
+
+/** Converts unknown thrown values into a printable message. */
+export function formatError(error: unknown): string {
+  if (error instanceof AppError) {
+    const suffix = error.details ? ` ${JSON.stringify(error.details)}` : '';
+    return `[${error.code}] ${error.message}${suffix}`;
+  }
+  if (error instanceof Error) {
+    return `[UNEXPECTED] ${error.message}`;
+  }
+  return `[UNEXPECTED] ${String(error)}`;
+}
