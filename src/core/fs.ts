@@ -52,3 +52,32 @@ export async function readTextFile(filePath: string, maxBytes = MAX_REPORT_BYTES
   }
   return readFile(filePath, 'utf8');
 }
+
+/** Writes a UTF-8 file atomically via a sibling temporary file. */
+export async function writeTextFile(filePath: string, content: string): Promise<void> {
+  await ensureDir(dirname(filePath));
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(tmpPath, content, 'utf8');
+  try {
+    await rename(tmpPath, filePath);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'EPERM' || code === 'EEXIST' || code === 'EACCES') {
+      await unlink(filePath).catch(() => undefined);
+      await rename(tmpPath, filePath);
+    } else {
+      await unlink(tmpPath).catch(() => undefined);
+      throw error;
+    }
+  }
+}
+
+/** Writes a pretty-printed JSON document with a trailing newline. */
+export async function writeJsonFile(filePath: string, value: unknown): Promise<void> {
+  await writeTextFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+/**
+ * Lists Markdown filenames directly inside a directory in deterministic
+ * code-point order, throwing when the directory is missing.
+ */
