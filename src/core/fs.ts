@@ -97,3 +97,40 @@ export async function listMarkdownFiles(directory: string): Promise<string[]> {
 }
 
 /** Moves a file, falling back to copy+unlink across filesystems. */
+export async function moveFile(from: string, to: string, overwrite = false): Promise<void> {
+  if (!overwrite) {
+    const exists = await stat(to)
+      .then(() => true)
+      .catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return false;
+        throw error;
+      });
+    if (exists) {
+      throw new Error(`Destination already exists: ${to}`);
+    }
+  }
+  await ensureDir(dirname(to));
+  try {
+    await rename(from, to);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== 'EXDEV' && code !== 'EPERM') throw error;
+    const content = await readFile(from);
+    await writeFile(to, content);
+    await unlink(from);
+  }
+}
+
+/** Returns a POSIX relative path from `base` to `target`, rejecting escapes. */
+export function safeRelativeTo(base: string, target: string): string {
+  const rel = toPosixPath(relative(resolve(base), resolve(target)));
+  assertSafeRelativePath(rel);
+  return rel;
+}
+
+/** Joins POSIX path segments and validates the result. */
+export function joinSafePosix(...segments: string[]): string {
+  const joined = posix.join(...segments.map(toPosixPath));
+  assertSafeRelativePath(joined);
+  return joined;
+}
