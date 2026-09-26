@@ -32,3 +32,23 @@ export function assertSafeRelativePath(relativePath: string): void {
     throw new UnsafePathError(relativePath, 'empty or traversal segments are not allowed');
   }
 }
+
+/** Ensures that a directory exists, creating parent directories as needed. */
+export async function ensureDir(directory: string): Promise<void> {
+  await mkdir(directory, { recursive: true });
+}
+
+/** Reads a UTF-8 file, guarding against oversized inputs. */
+export async function readTextFile(filePath: string, maxBytes = MAX_REPORT_BYTES): Promise<string> {
+  const info = await stat(filePath).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') throw new FileNotFoundError(filePath);
+    throw error;
+  });
+  if (!info.isFile()) {
+    throw new FileNotFoundError(filePath);
+  }
+  if (info.size > maxBytes) {
+    throw new UnsafePathError(filePath, `file exceeds ${maxBytes} bytes`);
+  }
+  return readFile(filePath, 'utf8');
+}
