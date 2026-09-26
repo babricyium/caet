@@ -81,3 +81,19 @@ export async function writeJsonFile(filePath: string, value: unknown): Promise<v
  * Lists Markdown filenames directly inside a directory in deterministic
  * code-point order, throwing when the directory is missing.
  */
+export async function listMarkdownFiles(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+        throw new FileNotFoundError(directory);
+      }
+      throw error;
+    },
+  );
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** Moves a file, falling back to copy+unlink across filesystems. */
