@@ -64,3 +64,39 @@ export async function collectEntries(
 }
 
 /** Resolves and validates CLI options with sensible defaults. */
+export function resolveOptions(input: Partial<CommandOptions> = {}): CommandOptions {
+  const root = input.root ?? '.';
+  const archiveRoot = input.archiveRoot ?? 'content';
+  const manifestPath = input.manifestPath ?? 'data/manifest.json';
+  if (!root || !archiveRoot || !manifestPath) {
+    throw new InvalidArgumentError('root, archiveRoot and manifestPath must be non-empty');
+  }
+  const algorithm = input.algorithm ?? DEFAULT_CHECKSUM_ALGORITHM;
+  if (algorithm !== 'sha256' && algorithm !== 'sha1' && algorithm !== 'md5') {
+    throw new InvalidArgumentError(`unsupported algorithm: ${String(algorithm)}`);
+  }
+  return {
+    root: toPosixPath(root),
+    archiveRoot: toPosixPath(archiveRoot),
+    manifestPath: toPosixPath(manifestPath),
+    algorithm,
+    dryRun: Boolean(input.dryRun),
+    force: Boolean(input.force),
+  };
+}
+
+/** Builds the manifest without modifying any report files. */
+export async function planMigration(options: CommandOptions): Promise<{
+  manifest: Manifest;
+  skipped: number;
+}> {
+  const { entries, skipped } = await collectEntries(
+    options.root,
+    options.archiveRoot,
+    options.algorithm,
+  );
+  return {
+    manifest: createManifest(entries, options.root, options.archiveRoot, options.algorithm),
+    skipped,
+  };
+}
