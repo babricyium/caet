@@ -32,3 +32,35 @@ export async function buildEntry(
   if (parsed.updatedAt) entry.updatedAt = parsed.updatedAt;
   return entry;
 }
+
+/** Discovers valid report files, skipping non-report markdown files deterministically. */
+export async function collectEntries(
+  sourceRoot: string,
+  archiveRoot: string,
+  algorithm: ChecksumAlgorithm = DEFAULT_CHECKSUM_ALGORITHM,
+): Promise<{ entries: ManifestEntry[]; skipped: number }> {
+  const filenames = await listMarkdownFiles(sourceRoot);
+  const entries: ManifestEntry[] = [];
+  const seenArchivePaths = new Set<string>();
+  let skipped = 0;
+
+  for (const filename of filenames) {
+    try {
+      const entry = await buildEntry(filename, sourceRoot, archiveRoot, algorithm);
+      if (seenArchivePaths.has(entry.archivedPath)) {
+        throw new CollisionError(entry.archivedPath, 'duplicate destination filename');
+      }
+      seenArchivePaths.add(entry.archivedPath);
+      entries.push(entry);
+    } catch (error) {
+      if ((error as { code?: string }).code === 'INVALID_FILENAME') {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { entries, skipped };
+}
+
+/** Resolves and validates CLI options with sensible defaults. */
