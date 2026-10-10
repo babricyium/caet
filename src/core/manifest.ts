@@ -100,3 +100,48 @@ export async function planMigration(options: CommandOptions): Promise<{
     skipped,
   };
 }
+
+/**
+ * Verifies every entry in the manifest against the corresponding original and
+ * archived files, reporting missing or altered entries instead of throwing on
+ * the first discrepancy.
+ */
+export async function verifyMigration(options: CommandOptions): Promise<CommandResult> {
+  const manifest = await loadManifest(options.manifestPath, {
+    algorithm: options.algorithm,
+    verifyFiles: false,
+  });
+  const messages: string[] = [];
+  let processed = 0;
+
+  for (const entry of manifest.entries) {
+    const errors: string[] = [];
+    const original = await readTextFile(entry.originalPath).catch(() => null);
+    const archived = await readTextFile(entry.archivedPath).catch(() => null);
+
+    if (original === null) {
+      errors.push('original file missing');
+    } else {
+      const checksum = computeChecksum(original, entry.algorithm);
+      if (checksum !== entry.checksum) errors.push('original checksum mismatch');
+    }
+    if (archived === null) {
+      errors.push('archived file missing');
+    } else {
+      const checksum = computeChecksum(archived, entry.algorithm);
+      if (checksum !== entry.checksum) errors.push('archived checksum mismatch');
+    }
+    if (errors.length > 0) {
+      messages.push(`${entry.archivedPath}: ${errors.join(', ')}`);
+    } else {
+      processed += 1;
+    }
+  }
+
+  return {
+    scanned: manifest.count,
+    processed,
+    skipped: manifest.count - processed,
+    messages,
+  };
+}
