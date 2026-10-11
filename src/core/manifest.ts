@@ -145,3 +145,29 @@ export async function verifyMigration(options: CommandOptions): Promise<CommandR
     messages,
   };
 }
+
+/** Validates a manifest file and returns a summary. */
+export async function inspectManifest(options: CommandOptions): Promise<CommandResult> {
+  const manifest = await loadManifest(options.manifestPath, {
+    algorithm: options.algorithm,
+    verifyFiles: true,
+  });
+  return {
+    scanned: manifest.count,
+    processed: manifest.count,
+    skipped: 0,
+    messages: [`Manifest v${manifest.version} OK (${manifest.count} entries, ${manifest.algorithm})`],
+  };
+}
+
+/** Validates manifest JSON syntax and structure without checking files. */
+export async function checkManifestShape(options: CommandOptions): Promise<CommandResult> {
+  const raw = await readTextFile(options.manifestPath);
+  const manifest = validateManifestShape(JSON.parse(raw), { algorithm: options.algorithm });
+  return {
+    scanned: manifest.count,
+    processed: manifest.count,
+    skipped: 0,
+    messages: [`Manifest shape OK (${manifest.count} entries)`],
+  };
+}
