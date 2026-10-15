@@ -43,3 +43,44 @@ function validateSegment(
  * hyphens are preserved; sources are expected not to contain hyphens.
  * Throws InvalidFilenameError on malformed input.
  */
+export function parseReportFilename(
+  filename: string,
+  options: FilenameParseOptions = {},
+): ReportNameParts {
+  if (typeof filename !== 'string' || filename.length === 0) {
+    throw new InvalidFilenameError(String(filename), 'filename must be a non-empty string');
+  }
+  if (filename.includes('/') || filename.includes('\\')) {
+    throw new InvalidFilenameError(filename, 'expected a bare filename, not a path');
+  }
+
+  const match = REPORT_PATTERN.exec(filename);
+  if (!match) {
+    throw new InvalidFilenameError(
+      filename,
+      'expected "<year><column>：<topic>-<source>.md" with a fullwidth colon',
+    );
+  }
+
+  const [, yearText, column, body] = match;
+  const minYear = options.minYear ?? 2000;
+  const maxYear = options.maxYear ?? 2100;
+  const maxLength = options.maxLength ?? 240;
+  const year = Number(yearText);
+  if (!Number.isInteger(year) || year < minYear || year > maxYear) {
+    throw new InvalidFilenameError(filename, `year ${yearText} is outside ${minYear}-${maxYear}`);
+  }
+
+  const separatorIndex = body.lastIndexOf('-');
+  if (separatorIndex <= 0 || separatorIndex === body.length - 1) {
+    throw new InvalidFilenameError(filename, 'missing topic or source around "-"');
+  }
+  const topic = body.slice(0, separatorIndex);
+  const source = body.slice(separatorIndex + 1);
+
+  validateSegment(column, 'column', filename, maxLength);
+  validateSegment(topic, 'topic', filename, maxLength);
+  validateSegment(source, 'source', filename, maxLength);
+
+  return { year: yearText, column, topic, source, filename };
+}
