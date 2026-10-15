@@ -84,3 +84,16 @@ export function parseReportFilename(
 
   return { year: yearText, column, topic, source, filename };
 }
+
+/** Non-throwing variant of parseReportFilename. */
+export function tryParseReportFilename(
+  filename: string,
+  options?: FilenameParseOptions,
+): ReportNameParts | null {
+  try {
+    return parseReportFilename(filename, options);
+  } catch (error) {
+    if (error instanceof InvalidFilenameError) return null;
+    throw error;
+  }
+}
