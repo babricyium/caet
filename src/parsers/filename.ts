@@ -97,3 +97,12 @@ export function tryParseReportFilename(
     throw error;
   }
 }
+
+/** Builds the deterministic archive path, e.g. `content/2026/<filename>`. */
+export function buildArchivedPath(parts: ReportNameParts, archiveRoot = 'content'): string {
+  const cleanRoot = archiveRoot.replace(/^\/+|\/+$/g, '');
+  if (FORBIDDEN_CHARS.test(cleanRoot) || cleanRoot.includes('..')) {
+    throw new InvalidFilenameError(parts.filename, 'invalid archive root');
+  }
+  return `${cleanRoot}/${parts.year}/${parts.filename}`;
+}
