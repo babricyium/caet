@@ -140,3 +140,22 @@ export function validateManifestShape(
     entries,
   };
 }
+
+/** Loads and validates data/manifest.json, optionally verifying archived files. */
+export async function loadManifest(
+  manifestPath: string,
+  options: ManifestValidationOptions = {},
+): Promise<Manifest> {
+  const raw = await readTextFile(manifestPath);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new InvalidManifestError(`malformed JSON: ${(error as Error).message}`);
+  }
+  const manifest = validateManifestShape(parsed, options);
+  if (options.verifyFiles !== false) {
+    await verifyManifestFiles(manifest);
+  }
+  return manifest;
+}
