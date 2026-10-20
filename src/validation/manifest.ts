@@ -176,3 +176,23 @@ export async function verifyManifestFiles(manifest: Manifest): Promise<number> {
   }
   return manifest.entries.length;
 }
+
+/** Creates a manifest object for a set of entries. */
+export function createManifest(
+  entries: ManifestEntry[],
+  root = '.',
+  archiveRoot = 'content',
+  algorithm: ChecksumAlgorithm = DEFAULT_CHECKSUM_ALGORITHM,
+): Manifest {
+  if (root !== '.' && /[<>:"|?*]/.test(root)) {
+    throw new UnsafePathError(root, 'invalid root');
+  }
+  return {
+    version: 1,
+    algorithm,
+    root,
+    archiveRoot,
+    count: entries.length,
+    entries,
+  };
+}
