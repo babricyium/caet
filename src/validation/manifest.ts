@@ -159,3 +159,20 @@ export async function loadManifest(
   }
   return manifest;
 }
+
+/** Verifies that every archived file exists and matches its recorded checksum and size. */
+export async function verifyManifestFiles(manifest: Manifest): Promise<number> {
+  for (const entry of manifest.entries) {
+    const content = await readTextFile(entry.archivedPath);
+    const actual = computeChecksum(content, entry.algorithm);
+    if (actual !== entry.checksum) {
+      throw new ChecksumMismatchError(entry.archivedPath, entry.checksum, actual);
+    }
+    if (Buffer.byteLength(content, 'utf8') !== entry.bytes) {
+      throw new InvalidManifestError(
+        `size mismatch for "${entry.archivedPath}": expected ${entry.bytes} bytes`,
+      );
+    }
+  }
+  return manifest.entries.length;
+}
