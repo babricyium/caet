@@ -51,3 +51,53 @@ async function runMigrate(options: CommandOptions): Promise<void> {
   );
   console.log(`Manifest written to ${options.manifestPath}`);
 }
+
+export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
+  try {
+    if (argv[0] === '--help' || argv[0] === '-h') {
+      console.log(usageText());
+      return 0;
+    }
+    const { command, options: rawOptions } = parseArgs(argv);
+    if (command === 'help') {
+      console.log(usageText());
+      return 0;
+    }
+    const options = resolveOptions(rawOptions);
+    await ensureDir(options.archiveRoot);
+
+    switch (command) {
+      case 'plan': {
+        const { manifest, skipped } = await planMigration(options);
+        if (!options.dryRun) {
+          await writeJsonFile(options.manifestPath, manifest);
+        }
+        console.log(
+          `${options.dryRun ? '[dry-run] ' : ''}Planned ${manifest.count} report(s), skipped ${skipped} non-report file(s).`,
+        );
+        break;
+      }
+      case 'migrate':
+        await runMigrate(options);
+        break;
+      case 'verify': {
+        const result = await verifyMigration(options);
+        for (const message of result.messages) console.error(message);
+        console.log(
+          `Verified ${result.processed}/${result.scanned} entries (${result.skipped} issue(s)).`,
+        );
+        if (result.skipped > 0) return 1;
+        break;
+      }
+      case 'inspect': {
+        const result = await inspectManifest(options);
+        console.log(result.messages[0]);
+        break;
+      }
+    }
+    return 0;
+  } catch (error) {
+    console.error(formatError(error));
+    return error instanceof AppError ? error.exitCode : 1;
+  }
+}
