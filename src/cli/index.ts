@@ -101,3 +101,10 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     return error instanceof AppError ? error.exitCode : 1;
   }
 }
+
+const isDirectRun = process.argv[1] && /index\.(ts|mjs|js)$/.test(process.argv[1]);
+if (isDirectRun) {
+  main().then((code) => {
+    process.exitCode = code;
+  });
+}
